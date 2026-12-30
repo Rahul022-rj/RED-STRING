@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
-const { signToken } = require("../middleware/auth");
+const { signToken, signGuestToken } = require("../middleware/auth");
 const mailer = require("../services/mailer");
 
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
@@ -17,6 +17,36 @@ const GENERIC = { ok: true, message: "If an account matches, we've sent an email
 function normEmail(v) {
   const e = String(v || "").trim().toLowerCase();
   return EMAIL_RE.test(e) && e.length <= 254 ? e : null;
+}
+
+// Create a temporary guest session without creating a registered account.
+async function createGuestSession(req, res) {
+  const guestId = crypto.randomBytes(24).toString("hex");
+
+  const token = signGuestToken(guestId);
+
+  res.status(201).json({
+    token,
+    profile: {
+      id: guestId,
+      name: "Guest Detective",
+      username: null,
+      guest: true,
+      xp: 0,
+      stats: {
+        accusations: 0,
+        correct: 0,
+        streak: 0,
+        bestStreak: 0,
+        breaks: 0,
+        evidenceFound: 0,
+        hintsUsed: 0,
+        generated: 0
+      },
+      achievements: {},
+      cases: {}
+    }
+  });
 }
 
 async function register(req, res) {
@@ -108,4 +138,12 @@ async function resetPassword(req, res) {
   res.json({ ok: true, username: user.username });
 }
 
-module.exports = { register, login, me, forgotPassword, forgotUsername, resetPassword };
+module.exports = {
+  register,
+  login,
+  me,
+  createGuestSession,
+  forgotPassword,
+  forgotUsername,
+  resetPassword
+};

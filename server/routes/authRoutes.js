@@ -10,6 +10,7 @@ const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders
 
 router.post("/register", limiter, wrap(ctrl.register));
 router.post("/login", limiter, wrap(ctrl.login));
+router.post("/guest", limiter, wrap(ctrl.createGuestSession));
 // Recovery emails: a tighter limit so the form can't be used to spam someone's inbox.
 const mailLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
   message: { error: "Too many requests. Try again in an hour." } });
